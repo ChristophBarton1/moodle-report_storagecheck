@@ -28,8 +28,8 @@ use report_storagecheck\local\sampler;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class report_page implements \renderable, \templatable {
-    /** @var string Where the report points to for the next step. */
-    public const NEXTURL = 'https://blitzimage.com/moodle';
+    /** @var string Where the report is described: what it shows and what it does not do. */
+    public const DOCSURL = 'https://blitzimage.com/moodle';
     /** @var int The sample size that is preselected. */
     private const DEFAULTSIZE = 50;
     /** @var int The longest edge that is preselected. */
@@ -63,7 +63,7 @@ class report_page implements \renderable, \templatable {
             'actionurl' => (new \moodle_url('/report/storagecheck/index.php'))->out(false),
             'sesskey' => sesskey(),
             'hassnapshot' => $this->snapshot !== null,
-            'nexturl' => self::NEXTURL,
+            'docsurl' => self::DOCSURL,
         ];
         if ($this->snapshot === null) {
             return $data;

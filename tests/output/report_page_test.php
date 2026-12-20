@@ -143,4 +143,30 @@ final class report_page_test extends \advanced_testcase {
         $this->assertTrue($data['estimate']['exact']);
         $this->assertStringContainsString('1920', $data['estimate']['basis']);
     }
+
+    /**
+     * The page points to its own documentation and to nowhere else, and that line names no other product.
+     */
+    public function test_points_only_to_its_documentation(): void {
+        global $CFG, $DB, $PAGE;
+        $this->resetAfterTest();
+        $this->biology();
+        collector::run();
+        $run = sampler::draw(50, 1920);
+        foreach ($DB->get_records('report_storagecheck_sample') as $row) {
+            sampler::save_result((int) $row->id, (int) ($row->filesize / 4), (int) ($row->filesize / 10), false);
+        }
+
+        $output = $PAGE->get_renderer('core');
+        $data = (new report_page(collector::latest(), sampler::estimate(), $run))->export_for_template($output);
+        $html = $output->render_from_template('report_storagecheck/report', $data);
+
+        preg_match_all('~href="(https?://[^"]+)"~', $html, $links);
+        $outside = array_values(array_filter($links[1], fn($url) => !str_starts_with($url, $CFG->wwwroot)));
+        $this->assertSame([report_page::DOCSURL], $outside);
+
+        $line = get_string('documentation', 'report_storagecheck');
+        $this->assertStringContainsString($line, $html);
+        $this->assertDoesNotMatchRegularExpression('/plugin|in the works|\\[\\[/i', $line);
+    }
 }
