@@ -54,7 +54,7 @@ The browser's own encoders are used. Other tools may produce somewhat smaller or
 ## Requirements
 
 - Moodle 4.5 to 5.3
-- MariaDB or PostgreSQL. The tests of the plugin run on both.
+- MySQL, MariaDB or PostgreSQL. The tests of the plugin run on all three.
 - A current browser for the measurement (Chrome, Edge, Firefox or Safari)
 
 ## Installation
