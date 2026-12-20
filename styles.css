@@ -63,8 +63,11 @@
     }
 }
 
+/* A contrast theme of the system removes background colours but keeps borders, so the bar is drawn as one. */
 @media (forced-colors: active) {
     .report-storagecheck .storagecheck-bar {
-        background-color: canvastext;
+        height: 0;
+        border-top: 8px solid;
+        border-radius: 0;
     }
 }

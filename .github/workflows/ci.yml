@@ -107,8 +107,24 @@ jobs:
         run: moodle-plugin-ci mustache
 
       - name: Grunt
+        id: grunt
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci grunt --max-lint-warnings 0
+
+      # Grunt fails when the files in amd/build are not the ones Moodle's own build writes.
+      # These two steps show what the build changed and keep its files, so they can be committed.
+      - name: List what Moodle's build changed
+        if: ${{ failure() && steps.grunt.outcome == 'failure' }}
+        run: diff -rq -x .git -x .github plugin "$(dirname "$(find moodle -path '*/report/storagecheck/version.php')")" || true
+
+      - name: Keep the files of Moodle's build
+        if: ${{ failure() && steps.grunt.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: amd-build (${{ join(matrix.*, ', ') }})
+          path: moodle/**/report/storagecheck/amd/build
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: PHPUnit tests
         if: ${{ !cancelled() }}

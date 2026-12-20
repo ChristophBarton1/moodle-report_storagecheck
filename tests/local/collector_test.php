@@ -16,6 +16,7 @@
 
 namespace report_storagecheck\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(collector::class)]
 /**
  * Tests for the storage snapshot.
  *
@@ -25,7 +26,6 @@ namespace report_storagecheck\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \report_storagecheck\local\collector
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(collector::class)]
 final class collector_test extends \advanced_testcase {
     /**
      * Store a file with the given content.

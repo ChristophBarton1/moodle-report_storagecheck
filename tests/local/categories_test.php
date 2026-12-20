@@ -16,6 +16,7 @@
 
 namespace report_storagecheck\local;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(categories::class)]
 /**
  * Tests for the mapping from a file's type to a storage category.
  *
@@ -25,7 +26,6 @@ namespace report_storagecheck\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \report_storagecheck\local\categories
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(categories::class)]
 final class categories_test extends \basic_testcase {
     /**
      * Known types land in their category, everything else in "other".

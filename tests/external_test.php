@@ -20,6 +20,8 @@ use core_external\external_api;
 use report_storagecheck\external\save_result;
 use report_storagecheck\external\start_sample;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(start_sample::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(save_result::class)]
 /**
  * Tests for the two functions the report page calls.
  *
@@ -30,8 +32,6 @@ use report_storagecheck\external\start_sample;
  * @covers     \report_storagecheck\external\start_sample
  * @covers     \report_storagecheck\external\save_result
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(start_sample::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(save_result::class)]
 final class external_test extends \advanced_testcase {
     /**
      * Store three large images.

@@ -19,6 +19,7 @@ namespace report_storagecheck\output;
 use report_storagecheck\local\collector;
 use report_storagecheck\local\sampler;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(report_page::class)]
 /**
  * Tests for what the report page shows.
  *
@@ -28,7 +29,6 @@ use report_storagecheck\local\sampler;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \report_storagecheck\output\report_page
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(report_page::class)]
 final class report_page_test extends \advanced_testcase {
     /**
      * Create a course with a page that holds two large photos, one of them also used in a second course.
