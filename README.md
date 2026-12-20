@@ -50,11 +50,11 @@ The browser's own encoders are used. Other tools may produce somewhat smaller or
   allowed to read the images. They then count as unreadable, and the estimate says how many.
 - Two administrators who measure at the same moment disturb each other: the earlier measurement ends with a message
   and has to be repeated.
-- Tested with MariaDB. The queries are written for PostgreSQL as well, but have not been run there yet.
 
 ## Requirements
 
 - Moodle 4.5 to 5.3
+- MariaDB or PostgreSQL. The tests of the plugin run on both.
 - A current browser for the measurement (Chrome, Edge, Firefox or Safari)
 
 ## Installation
