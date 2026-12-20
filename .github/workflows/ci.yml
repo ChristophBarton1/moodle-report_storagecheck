@@ -111,11 +111,23 @@ jobs:
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci grunt --max-lint-warnings 0
 
-      # Grunt fails when the files in amd/build are not the ones Moodle's own build writes.
-      # These two steps show what the build changed and keep its files, so they can be committed.
-      - name: List what Moodle's build changed
+      # Grunt fails when the files in amd/build are not the ones Moodle's own build writes, and it
+      # puts the committed files back afterwards. These steps build the modules again, list what
+      # differs from the repository and keep the result, so it can be committed.
+      - name: Build the browser modules the way Moodle does
         if: ${{ failure() && steps.grunt.outcome == 'failure' }}
-        run: diff -rq -x .git -x .github plugin "$(dirname "$(find moodle -path '*/report/storagecheck/version.php')")" || true
+        run: |
+          set +e
+          . "$NVM_DIR/nvm.sh" --no-use
+          set -e
+          cd moodle
+          nvm use
+          cd "$(dirname "$(find . -path '*/report/storagecheck/version.php')")"
+          npx grunt amd
+          cd "$GITHUB_WORKSPACE"
+          built="$(dirname "$(find moodle -path '*/report/storagecheck/version.php')")"
+          diff -rq -x .git -x .github plugin "$built" || true
+          sha256sum "$built"/amd/build/*
 
       - name: Keep the files of Moodle's build
         if: ${{ failure() && steps.grunt.outcome == 'failure' }}
