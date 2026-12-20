@@ -1,0 +1,258 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+    @copyright  2026 BlitzImage <https://blitzimage.com>
+    @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+}}
+{{!
+    @template report_storagecheck/report
+
+    The storage check: what fills the storage and what images could save.
+
+    Example context (json):
+    {
+        "actionurl": "https://example.org/report/storagecheck/index.php",
+        "sesskey": "abc",
+        "hassnapshot": true,
+        "collected": "As of 19 December 2026, 3:12 AM. Calculated in 4 s.",
+        "total": "41.2 GB",
+        "totalnote": "183,220 different files. Each one counts once, however often it is used.",
+        "images": "12.3 GB",
+        "imageshare": "29.9 %",
+        "shared": "8.1 GB",
+        "types": [{"name": "Images", "size": "12.3 GB", "share": "29.9 %", "bar": 100, "files": "52,100"}],
+        "courses": [{"name": "Biology", "url": "https://example.org/course/view.php?id=5", "size": "2.1 GB",
+            "images": "1.4 GB", "files": "812", "bar": 100}],
+        "hasoutside": true,
+        "outside": [{"name": "Site-wide", "size": "0.4 GB"}],
+        "areas": [{"name": "backup / automated", "size": "9.0 GB", "files": "120", "bar": 100}],
+        "haslargest": true,
+        "largest": [{"filename": "cell.jpg", "size": "14.2 MB", "course": "Biology",
+            "courseurl": "https://example.org/course/view.php?id=5", "location": "Page / content", "uses": 2}],
+        "canmeasure": true,
+        "eligiblefiles": 4210,
+        "estimateintro": "9.8 GB are in 4,210 large images.",
+        "hasestimate": true,
+        "estimate": {"headline": "About 6.1 GB less", "range": "Between 5.2 GB and 7.0 GB.", "saved": "6.1 GB",
+            "webp": "Stored as WebP instead: about 7.4 GB less.", "webpsaved": "7.4 GB", "exact": false,
+            "basis": "Measured with 50 of 4,210 large images.", "failed": false},
+        "incomplete": false,
+        "samplesizes": [{"value": 50, "selected": true}],
+        "maxedges": [{"value": 1920, "selected": true}],
+        "nexturl": "https://blitzimage.com/moodle"
+    }
+}}
+<div class="report-storagecheck" data-region="report-storagecheck">
+    <form method="post" action="{{actionurl}}" class="d-flex flex-wrap align-items-center mb-4">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="collect" value="1">
+        {{#hassnapshot}}<p class="text-muted mb-0 mr-3 me-3">{{collected}}</p>{{/hassnapshot}}
+        {{^hassnapshot}}<p class="mb-0 mr-3 me-3">{{#str}}nosnapshot, report_storagecheck{{/str}}</p>{{/hassnapshot}}
+        <button type="submit" class="btn {{#hassnapshot}}btn-secondary{{/hassnapshot}}{{^hassnapshot}}btn-primary{{/hassnapshot}}">
+            {{#str}}collect_now, report_storagecheck{{/str}}
+        </button>
+    </form>
+
+    {{#hassnapshot}}
+    <div class="storagecheck-cards mb-4">
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted">{{#str}}summary_total, report_storagecheck{{/str}}</div>
+                <div class="storagecheck-figure" data-field="total">{{total}}</div>
+                <div class="small text-muted">{{totalnote}}</div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted">{{#str}}summary_images, report_storagecheck{{/str}}</div>
+                <div class="storagecheck-figure" data-field="images">{{images}}</div>
+                <div class="small text-muted">{{imageshare}}</div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="text-muted">{{#str}}summary_shared, report_storagecheck{{/str}}</div>
+                <div class="storagecheck-figure" data-field="shared">{{shared}}</div>
+                <div class="small text-muted">{{#str}}summary_shared_note, report_storagecheck{{/str}}</div>
+            </div>
+        </div>
+    </div>
+    <p class="small text-muted">{{#str}}summary_missing, report_storagecheck{{/str}}</p>
+
+    <section class="card mb-4" data-region="estimate">
+        <div class="card-body">
+            <h3 class="h4">{{#str}}estimate_heading, report_storagecheck{{/str}}</h3>
+            {{#hasestimate}}{{#estimate}}
+            <div class="storagecheck-hero" data-field="saved">{{headline}}</div>
+            <p class="mb-1">{{range}}</p>
+            {{#webp}}<p class="mb-1" data-field="webp">{{webp}}</p>{{/webp}}
+            <p class="small text-muted mb-1">{{basis}}</p>
+            {{#failed}}<p class="small text-muted mb-1">{{failed}}</p>{{/failed}}
+            {{/estimate}}{{/hasestimate}}
+            {{^hasestimate}}
+                {{#canmeasure}}<p>{{estimateintro}}</p>{{/canmeasure}}
+                {{^canmeasure}}<p class="mb-0">{{#str}}estimate_none, report_storagecheck{{/str}}</p>{{/canmeasure}}
+            {{/hasestimate}}
+            {{#incomplete}}<p class="alert alert-warning">{{incomplete}}</p>{{/incomplete}}
+            {{#canmeasure}}
+            <div class="d-flex flex-wrap align-items-end mt-3" data-region="measure" data-returnurl="{{actionurl}}">
+                <div class="mr-3 me-3 mb-2">
+                    <label for="storagecheck-samplesize" class="small mb-1 d-block">{{#str}}samplesize, report_storagecheck{{/str}}</label>
+                    <select id="storagecheck-samplesize" class="custom-select form-select" data-field="samplesize">
+                        {{#samplesizes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{value}}</option>{{/samplesizes}}
+                    </select>
+                </div>
+                <div class="mr-3 me-3 mb-2">
+                    <label for="storagecheck-maxedge" class="small mb-1 d-block">{{#str}}maxedge, report_storagecheck{{/str}}</label>
+                    <select id="storagecheck-maxedge" class="custom-select form-select" data-field="maxedge">
+                        {{#maxedges}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{value}} px</option>{{/maxedges}}
+                    </select>
+                </div>
+                <div class="mb-2">
+                    <button type="button" class="btn btn-primary" data-action="measure">
+                        {{#hasestimate}}{{#str}}measure_again, report_storagecheck{{/str}}{{/hasestimate}}
+                        {{^hasestimate}}{{#str}}measure, report_storagecheck{{/str}}{{/hasestimate}}
+                    </button>
+                </div>
+            </div>
+            <div class="mt-2" data-region="progress" hidden>
+                <progress class="storagecheck-progress" value="0" max="1" aria-labelledby="storagecheck-progress-text"></progress>
+                <div id="storagecheck-progress-text" class="small" role="status" aria-live="polite"></div>
+            </div>
+            {{/canmeasure}}
+            {{#hasestimate}}
+            <p class="mt-3 mb-0">{{#str}}next_step, report_storagecheck{{/str}} <a href="{{nexturl}}" rel="noopener noreferrer">{{nexturl}}</a></p>
+            {{/hasestimate}}
+        </div>
+    </section>
+
+    <h3 class="h4">{{#str}}types_heading, report_storagecheck{{/str}}</h3>
+    <p class="small text-muted">{{#str}}types_note, report_storagecheck{{/str}}</p>
+    <div class="table-responsive">
+    <table class="table table-sm storagecheck-table mb-4" data-region="types">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}col_type, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-barcell"><span class="sr-only visually-hidden">{{#str}}col_share, report_storagecheck{{/str}}</span></th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_size, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_share, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_files, report_storagecheck{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#types}}
+            <tr>
+                <th scope="row" class="font-weight-normal fw-normal">{{name}}</th>
+                <td class="storagecheck-barcell" aria-hidden="true"><div class="storagecheck-bar" style="width: {{bar}}%" title="{{name}}: {{size}}"></div></td>
+                <td class="storagecheck-num">{{size}}</td>
+                <td class="storagecheck-num">{{share}}</td>
+                <td class="storagecheck-num">{{files}}</td>
+            </tr>
+            {{/types}}
+        </tbody>
+    </table>
+    </div>
+
+    <h3 class="h4">{{#str}}courses_heading, report_storagecheck{{/str}}</h3>
+    <p class="small text-muted">{{#str}}courses_note, report_storagecheck{{/str}}</p>
+    <div class="table-responsive">
+    <table class="table table-sm storagecheck-table mb-2" data-region="courses">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}col_course, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-barcell"><span class="sr-only visually-hidden">{{#str}}col_share, report_storagecheck{{/str}}</span></th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_size, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_images, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_files, report_storagecheck{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#courses}}
+            <tr>
+                <th scope="row" class="font-weight-normal fw-normal">{{#url}}<a href="{{url}}">{{{name}}}</a>{{/url}}{{^url}}{{{name}}}{{/url}}</th>
+                <td class="storagecheck-barcell" aria-hidden="true"><div class="storagecheck-bar" style="width: {{bar}}%" title="{{size}}"></div></td>
+                <td class="storagecheck-num">{{size}}</td>
+                <td class="storagecheck-num">{{images}}</td>
+                <td class="storagecheck-num">{{files}}</td>
+            </tr>
+            {{/courses}}
+        </tbody>
+    </table>
+    </div>
+    {{#hasoutside}}
+    <p class="small text-muted mb-4" data-region="outside">
+        {{#str}}outside, report_storagecheck{{/str}}:
+        {{#outside}}<span class="mr-3 me-3 text-nowrap">{{name}} {{size}}</span> {{/outside}}
+    </p>
+    {{/hasoutside}}
+
+    <h3 class="h4">{{#str}}areas_heading, report_storagecheck{{/str}}</h3>
+    <p class="small text-muted">{{#str}}areas_note, report_storagecheck{{/str}}</p>
+    <div class="table-responsive">
+    <table class="table table-sm storagecheck-table mb-4" data-region="areas">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}col_area, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-barcell"><span class="sr-only visually-hidden">{{#str}}col_share, report_storagecheck{{/str}}</span></th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_size, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_files, report_storagecheck{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#areas}}
+            <tr>
+                <th scope="row" class="font-weight-normal fw-normal">{{name}}</th>
+                <td class="storagecheck-barcell" aria-hidden="true"><div class="storagecheck-bar" style="width: {{bar}}%" title="{{size}}"></div></td>
+                <td class="storagecheck-num">{{size}}</td>
+                <td class="storagecheck-num">{{files}}</td>
+            </tr>
+            {{/areas}}
+        </tbody>
+    </table>
+    </div>
+
+    {{#haslargest}}
+    <h3 class="h4">{{#str}}images_heading, report_storagecheck{{/str}}</h3>
+    <p class="small text-muted">{{#str}}images_note, report_storagecheck{{/str}}</p>
+    <div class="table-responsive">
+    <table class="table table-sm storagecheck-table mb-4" data-region="largest">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}col_file, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-num">{{#str}}col_size, report_storagecheck{{/str}}</th>
+                <th scope="col">{{#str}}col_course, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-wide">{{#str}}col_location, report_storagecheck{{/str}}</th>
+                <th scope="col" class="storagecheck-num storagecheck-wide">{{#str}}col_uses, report_storagecheck{{/str}}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {{#largest}}
+            <tr>
+                <th scope="row" class="font-weight-normal fw-normal text-break">{{filename}}</th>
+                <td class="storagecheck-num">{{size}}</td>
+                <td>{{#courseurl}}<a href="{{courseurl}}">{{{course}}}</a>{{/courseurl}}{{^courseurl}}{{{course}}}{{/courseurl}}</td>
+                <td class="storagecheck-wide">{{location}}</td>
+                <td class="storagecheck-num storagecheck-wide">{{uses}}</td>
+            </tr>
+            {{/largest}}
+        </tbody>
+    </table>
+    </div>
+    {{/haslargest}}
+
+    <p class="small text-muted">{{#str}}footer_readonly, report_storagecheck{{/str}}</p>
+    {{/hassnapshot}}
+</div>

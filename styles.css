@@ -1,0 +1,70 @@
+/**
+ * Storage check report. Sizes and shares are read as numbers; the bars only help the eye.
+ *
+ * @copyright  2026 BlitzImage <https://blitzimage.com>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+.report-storagecheck .storagecheck-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+}
+
+.report-storagecheck .storagecheck-figure {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-storagecheck .storagecheck-hero {
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.15;
+    margin-bottom: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-storagecheck .storagecheck-table th,
+.report-storagecheck .storagecheck-table td {
+    vertical-align: middle;
+}
+
+.report-storagecheck .storagecheck-num {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.report-storagecheck .storagecheck-barcell {
+    width: 34%;
+    min-width: 6rem;
+}
+
+.report-storagecheck .storagecheck-bar {
+    height: 8px;
+    min-width: 2px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--bs-primary, var(--primary, #0f6cbf));
+}
+
+.report-storagecheck .storagecheck-progress {
+    display: block;
+    width: 100%;
+    max-width: 28rem;
+    height: 8px;
+}
+
+/* A phone shows names and sizes. The bars and the columns that only add detail need a wider screen. */
+@media (max-width: 767.98px) {
+    .report-storagecheck .storagecheck-barcell,
+    .report-storagecheck .storagecheck-wide {
+        display: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .report-storagecheck .storagecheck-bar {
+        background-color: canvastext;
+    }
+}
