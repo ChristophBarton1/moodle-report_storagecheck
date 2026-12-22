@@ -68,9 +68,15 @@ final class report_page_test extends \advanced_testcase {
     public function test_without_snapshot(): void {
         global $PAGE;
         $this->resetAfterTest();
-        $data = (new report_page(null, null, null))->export_for_template($PAGE->get_renderer('core'));
+        $output = $PAGE->get_renderer('core');
+        $data = (new report_page(null, null, null))->export_for_template($output);
         $this->assertFalse($data['hassnapshot']);
         $this->assertArrayHasKey('sesskey', $data);
+
+        // Nothing has been calculated yet, so the button does not say "again".
+        $html = $output->render_from_template('report_storagecheck/report', $data);
+        $this->assertStringContainsString(get_string('collect_first', 'report_storagecheck'), $html);
+        $this->assertStringNotContainsString(get_string('collect_now', 'report_storagecheck'), $html);
     }
 
     /**
@@ -142,6 +148,126 @@ final class report_page_test extends \advanced_testcase {
         $this->assertSame(display_size(3600000), $data['estimate']['webpsaved']);
         $this->assertTrue($data['estimate']['exact']);
         $this->assertStringContainsString('1920', $data['estimate']['basis']);
+    }
+
+    /**
+     * Store a file that is not an image, so that the storage holds more than images.
+     */
+    private function handout(): void {
+        get_file_storage()->create_file_from_string([
+            'contextid' => \context_system::instance()->id,
+            'component' => 'course',
+            'filearea' => 'summary',
+            'itemid' => 0,
+            'filepath' => '/',
+            'filename' => 'handout.pdf',
+            'mimetype' => 'application/pdf',
+        ], str_repeat('h', 2000000));
+    }
+
+    /**
+     * The bar of all storage has two parts before a measurement: images and everything else.
+     */
+    public function test_storage_bar_without_estimate(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->biology();
+        $this->handout();
+        collector::run();
+        $snapshot = collector::latest();
+
+        $data = (new report_page($snapshot, null, null))->export_for_template($PAGE->get_renderer('core'));
+        $parts = array_column($data['parts'], null, 'key');
+        $this->assertSame(['images', 'other'], array_keys($parts));
+        $this->assertSame(get_string('part_images', 'report_storagecheck'), $parts['images']['name']);
+        $this->assertSame(display_size($snapshot->imagebytes), $parts['images']['size']);
+        $this->assertSame(display_size($snapshot->uniquebytes - $snapshot->imagebytes), $parts['other']['size']);
+        $this->assertEqualsWithDelta(100 * $snapshot->imagebytes / $snapshot->uniquebytes, $parts['images']['grow'], 0.01);
+        $this->assertEqualsWithDelta(100, array_sum(array_column($data['parts'], 'grow')), 0.05);
+    }
+
+    /**
+     * After a measurement the bar shows what could be saved as a part of the images.
+     */
+    public function test_storage_bar_with_estimate(): void {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $this->biology();
+        $this->handout();
+        collector::run();
+        $snapshot = collector::latest();
+        $run = sampler::draw(50, 1920);
+        foreach ($DB->get_records('report_storagecheck_sample') as $row) {
+            sampler::save_result((int) $row->id, (int) ($row->filesize / 4), (int) ($row->filesize / 10), false);
+        }
+
+        $data = (new report_page($snapshot, sampler::estimate(), $run))->export_for_template($PAGE->get_renderer('core'));
+        $parts = array_column($data['parts'], null, 'key');
+        $this->assertSame(['saved', 'imagesleft', 'other'], array_keys($parts));
+        $this->assertSame(display_size(3000000), $parts['saved']['size']);
+        $this->assertSame(display_size($snapshot->imagebytes - 3000000), $parts['imagesleft']['size']);
+        $this->assertEqualsWithDelta(100 * 3000000 / $snapshot->uniquebytes, $parts['saved']['grow'], 0.01);
+        $this->assertEqualsWithDelta(100, array_sum(array_column($data['parts'], 'grow')), 0.05);
+    }
+
+    /**
+     * Create courses that each hold one photo of its own.
+     *
+     * @param int $count How many courses.
+     */
+    private function courses_with_photos(int $count): void {
+        for ($number = 1; $number <= $count; $number++) {
+            $course = $this->getDataGenerator()->create_course(['fullname' => 'Course ' . $number]);
+            get_file_storage()->create_file_from_string([
+                'contextid' => \context_course::instance($course->id)->id,
+                'component' => 'course',
+                'filearea' => 'summary',
+                'itemid' => 0,
+                'filepath' => '/',
+                'filename' => 'photo' . $number . '.jpg',
+                'mimetype' => 'image/jpeg',
+            ], str_repeat(chr(64 + $number), 300000 + 1000 * $number));
+        }
+    }
+
+    /**
+     * A long list shows its first eight rows; the others are marked, and the page says how many there are in all.
+     */
+    public function test_long_lists_start_short(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->courses_with_photos(12);
+        collector::run();
+
+        $data = (new report_page(collector::latest(), null, null))->export_for_template($PAGE->get_renderer('core'));
+        $this->assertCount(12, $data['courses']);
+        $this->assertSame(array_fill(0, 8, false), array_column(array_slice($data['courses'], 0, 8), 'rest'));
+        $this->assertSame(array_fill(0, 4, true), array_column(array_slice($data['courses'], 8), 'rest'));
+        $this->assertSame('12', $data['morecourses']);
+        // The images: the twelve photos and the few pictures a new site brings along.
+        $images = count($data['largest']);
+        $this->assertGreaterThanOrEqual(12, $images);
+        $this->assertNotContains(true, array_column(array_slice($data['largest'], 0, 8), 'rest'));
+        $this->assertNotContains(false, array_column(array_slice($data['largest'], 8), 'rest'));
+        $this->assertSame((string) $images, $data['morelargest']);
+        // The areas are few here, so nothing is held back.
+        $this->assertFalse($data['moreareas']);
+        $this->assertNotContains(true, array_column($data['areas'], 'rest'));
+    }
+
+    /**
+     * A list of up to ten rows is shown whole: a switch that reveals one or two more rows would only be in the way.
+     */
+    public function test_lists_of_ten_stay_whole(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->courses_with_photos(10);
+        collector::run();
+
+        $data = (new report_page(collector::latest(), null, null))->export_for_template($PAGE->get_renderer('core'));
+        $this->assertCount(10, $data['courses']);
+        $this->assertNotContains(true, array_column($data['courses'], 'rest'));
+        $this->assertFalse($data['morecourses']);
     }
 
     /**

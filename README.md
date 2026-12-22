@@ -22,6 +22,12 @@ space the large images could give back.
 - It stores no personal data and tracks no one.
 - It does not look into the Moodle data directory itself, so temporary folders and caches are not part of the numbers.
 
+## Privacy
+
+Everything happens on your own site and in your own browser. No data reaches the developer or anyone else. The plugin
+stores sums, course and file ids, content hashes and image sizes, but no file names and no personal data. It declares
+this through Moodle's privacy API.
+
 ## How the estimate works
 
 The estimate covers JPEG, PNG and WebP images from 200 KB. Left out are work handed in for assignments, workshops and
@@ -61,7 +67,7 @@ The browser's own encoders are used. Other tools may produce somewhat smaller or
 
 1. Unpack the plugin into `report/storagecheck` (from Moodle 5.1: `public/report/storagecheck`).
 2. Visit *Site administration > Notifications* to finish the installation.
-3. Open *Site administration > Reports > Storage check* and press *Recalculate now*.
+3. Open *Site administration > Reports > Storage check* and press *Calculate now*.
 
 The numbers are refreshed every night by a scheduled task. Only users with the capability `moodle/site:config` can
 open the report.

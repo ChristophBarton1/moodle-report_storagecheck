@@ -35,6 +35,12 @@ class report_page implements \renderable, \templatable {
     /** @var int The longest edge that is preselected. */
     private const DEFAULTEDGE = 1920;
 
+    /** @var int A list with more rows than this starts short. */
+    private const LONG = 10;
+
+    /** @var int The rows a long list shows before it is asked for all of them. */
+    private const SHORT = 8;
+
     /**
      * Constructor.
      *
@@ -80,9 +86,16 @@ class report_page implements \renderable, \templatable {
         $data['images'] = display_size($snapshot->imagebytes);
         $data['imageshare'] = self::share($snapshot->imagebytes, $snapshot->uniquebytes);
         $data['shared'] = display_size(max(0, $snapshot->logicalbytes - $snapshot->uniquebytes));
+        $measured = $this->estimate !== null && $this->estimate->complete && $this->estimate->same !== null;
+        $data['parts'] = self::parts(
+            (int) $snapshot->uniquebytes,
+            (int) $snapshot->imagebytes,
+            $measured ? (int) $this->estimate->same['saved'] : null
+        );
 
         $data['types'] = $this->types($details['types'] ?? [], $snapshot->uniquebytes);
-        $data['courses'] = $this->courses($details['courses'] ?? []);
+        $data['courses'] = self::shortened($this->courses($details['courses'] ?? []));
+        $data['morecourses'] = self::more($data['courses']);
         $data['outside'] = [];
         foreach ($details['outside'] ?? [] as $place => $bytes) {
             if ($bytes > 0) {
@@ -93,11 +106,67 @@ class report_page implements \renderable, \templatable {
             }
         }
         $data['hasoutside'] = !empty($data['outside']);
-        $data['areas'] = $this->areas($details['areas'] ?? []);
-        $data['largest'] = $this->largest($details['images'] ?? []);
+        $data['areas'] = self::shortened($this->areas($details['areas'] ?? []));
+        $data['moreareas'] = self::more($data['areas']);
+        $data['largest'] = self::shortened($this->largest($details['images'] ?? []));
+        $data['morelargest'] = self::more($data['largest']);
         $data['haslargest'] = !empty($data['largest']);
 
         return $data + $this->estimate_data($details['eligible'] ?? ['files' => 0, 'bytes' => 0]);
+    }
+
+    /**
+     * The parts of the bar that shows all storage: what could be saved, the other images, everything else.
+     *
+     * Each part has its share of the whole in percent as "grow", written with a point as a style sheet needs it.
+     *
+     * @param int $total All space in use.
+     * @param int $images The space images take.
+     * @param int|null $saved What a measurement says could be saved, or null before one.
+     * @return array[]
+     */
+    private static function parts(int $total, int $images, ?int $saved): array {
+        $images = min($images, $total);
+        $sizes = ['images' => $images, 'other' => $total - $images];
+        if ($saved !== null) {
+            // The numbers can be newer than the measurement, so the saving is kept within the images there are now.
+            $saved = max(0, min($saved, $images));
+            $sizes = ['saved' => $saved, 'imagesleft' => $images - $saved, 'other' => $total - $images];
+        }
+        $parts = [];
+        foreach ($sizes as $key => $bytes) {
+            $parts[] = [
+                'key' => $key,
+                'name' => get_string('part_' . $key, 'report_storagecheck'),
+                'size' => display_size($bytes),
+                'grow' => $total > 0 ? round(100 * $bytes / $total, 2) : 0,
+            ];
+        }
+        return $parts;
+    }
+
+    /**
+     * Mark the rows that a long list holds back until it is asked for all of them.
+     *
+     * @param array[] $rows The rows of a list, largest first.
+     * @return array[] The rows, each with "rest" set.
+     */
+    private static function shortened(array $rows): array {
+        $long = count($rows) > self::LONG;
+        foreach ($rows as $index => $row) {
+            $rows[$index]['rest'] = $long && $index >= self::SHORT;
+        }
+        return $rows;
+    }
+
+    /**
+     * The number of rows in a list that starts short, for the offer to show all of them.
+     *
+     * @param array[] $rows The rows of a list.
+     * @return string|false The number, or false if the list shows all its rows anyway.
+     */
+    private static function more(array $rows): string|false {
+        return count($rows) > self::LONG ? self::number(count($rows)) : false;
     }
 
     /**
